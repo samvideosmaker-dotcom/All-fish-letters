@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Number Catch - Chapter 2 (51-100)</title>
+<style>
+    body, html {margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;font-family:Arial,sans-serif;}
+    #main-wrapper{position:relative;width:100%;height:100%;overflow:hidden;}
+    #intro-page{position:absolute;inset:0;background-image:url('https://files.catbox.moe/3xui2b.jpg');background-size:100% 100%;z-index:2000;}
+    #start-hotspot{position:absolute;bottom:25%;left:50%;transform:translateX(-50%);width:50%;height:12%;background:transparent;cursor:pointer;z-index:2010;}
+    #game-scene{position:absolute;inset:0;display:none;background-image:url('https://files.catbox.moe/4jbkzs.jpg');background-size:100% 100%;}
+    #fish-tank{position:absolute;top:5%;left:5%;width:85%;height:70%;}
+    
+    .fish-item{position:absolute;width:110px;height:90px;cursor:pointer;display:flex;justify-content:center;align-items:center;z-index:10;}
+    .fish-item img{width:100%;height:100%;object-fit:contain; position: relative; z-index: 12;}
+    .num-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:35px;font-weight:900;color:white;text-shadow:2px 2px 4px #000; z-index: 13;}
+
+    .net-overlay {
+        position: absolute;
+        width: 140px;
+        height: 140px;
+        pointer-events: none;
+        display: none;
+        z-index: 11; 
+        opacity: 0;
+        transition: all 0.5s ease-out;
+    }
+
+    .nav-btn { position: absolute; bottom: 0; height: 18%; width: 33.33%; background: transparent; cursor: pointer; z-index: 500; }
+    #btn-exit { left: 0; }
+    #btn-next { left: 33.33%; }
+    #btn-reset { left: 66.66%; }
+    
+    #win-screen{position:fixed;inset:0;background:rgba(0,0,0,0.9);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:9000;text-align:center;}
+</style>
+</head>
+<body>
+
+<div id="main-wrapper">
+    <div id="intro-page"><div id="start-hotspot" onclick="startGame()"></div></div>
+    
+    <div id="game-scene">
+        <div id="fish-tank"></div>
+        <img id="net-right" class="net-overlay" src="https://files.catbox.moe/x3pbdl.png">
+        <img id="net-left" class="net-overlay" src="https://files.catbox.moe/zpvknp.png">
+
+        <div id="btn-exit" class="nav-btn" onclick="goToHome()"></div>
+        <div id="btn-next" class="nav-btn" onclick="nextGroup()"></div>
+        <div id="btn-reset" class="nav-btn" onclick="spawnFish()"></div>
+    </div>
+
+    <div id="win-screen">
+        <div style="color:gold; font-size:35px; margin-bottom:10px; font-weight:bold;">Excellent!</div>
+        <div style="color:white; font-size:24px; margin-bottom:25px;">You reached 100!</div>
+        <button style="padding:15px 40px; background:#273c75; color:white; border:none; border-radius:30px; font-size:20px; cursor:pointer;" onclick="goToHome()">Play Again</button>
+    </div>
+</div>
+
+<script>
+const numbers = Array.from({length: 50}, (_, i) => i + 51);
+const FX = {
+    bubble: new Audio("https://files.catbox.moe/86zq8u.mp3"),
+    excellent: new Audio("https://files.catbox.moe/db4vy8.mp3"),
+    win: new Audio("https://files.catbox.moe/dles09.mp3")
+};
+
+let currentIndex = 0;
+let isBusy = false;
+
+// وظيفة نطق الأرقام بصوت مؤنث
+function speakNumber(num) {
+    const utterance = new SpeechSynthesisUtterance(num);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.8; // سرعة خفيفة ليكون النطق واضحاً
+    window.speechSynthesis.speak(utterance);
+}
+
+function startGame(){
+    document.getElementById('intro-page').style.display='none';
+    document.getElementById('game-scene').style.display='block';
+    currentIndex = 0;
+    spawnFish();
+}
+
+function goToHome() { window.location.reload(); }
+
+function spawnFish(){
+    const tank = document.getElementById('fish-tank');
+    tank.innerHTML = '';
+    FX.bubble.currentTime = 0;
+    FX.bubble.play();
+
+    const positions = [
+        {top:'10%',left:'5%', type:'upper'}, 
+        {top:'10%',left:'65%', type:'upper'},
+        {top:'38%',left:'35%', type:'middle'},
+        {top:'68%',left:'8%', type:'lower'},
+        {top:'68%',left:'62%', type:'lower'}
+    ];
+
+    for (let i = 0; i < 5; i++) {
+        if (currentIndex + i >= numbers.length) break;
+        const num = numbers[currentIndex + i];
+        const fish = document.createElement('div');
+        fish.className = 'fish-item';
+        fish.style.top = positions[i].top;
+        fish.style.left = positions[i].left;
+        fish.dataset.type = positions[i].type;
+        
+        fish.innerHTML = `<img src="https://files.catbox.moe/7mh010.png" style="filter: hue-rotate(${i*45}deg)"><div class="num-label">${num}</div>`;
+
+        fish.onclick = (e) => {
+            if(isBusy) return;
+            catchSequence(fish, num);
+        };
+        tank.appendChild(fish);
+    }
+}
+
+function catchSequence(fish, num) {
+    isBusy = true;
+    
+    const type = fish.dataset.type;
+    const net = (type === 'upper' || type === 'middle') ? document.getElementById('net-right') : document.getElementById('net-left');
+    
+    // نطق الرقم فور الضغط
+    speakNumber(num);
+
+    net.style.display = 'block';
+    net.style.left = (fish.offsetLeft - 15) + "px";
+    net.style.top = (fish.offsetTop - 10) + "px";
+    net.style.opacity = "1";
+    net.style.transform = "translateY(30px) scale(1)";
+
+    setTimeout(() => {
+        const targetUp = "-250px";
+        net.style.transform = `translateY(${targetUp})`;
+        net.style.opacity = "0";
+        
+        fish.style.transition = "all 0.7s cubic-bezier(0.1, 0.7, 1.0, 0.1)";
+        fish.style.transform = `translateY(${targetUp}) scale(0.3)`;
+        fish.style.opacity = "0";
+
+        setTimeout(() => {
+            fish.remove();
+            net.style.display = 'none';
+            isBusy = false;
+
+            if(document.querySelectorAll('.fish-item').length === 0) {
+                setTimeout(() => {
+                    FX.excellent.play();
+                    setTimeout(nextGroup, 2000);
+                }, 500);
+            }
+        }, 700);
+    }, 400);
+}
+
+function nextGroup(){
+    currentIndex += 5;
+    if(currentIndex < numbers.length) {
+        spawnFish();
+    } else {
+        document.getElementById('win-screen').style.display = 'flex';
+        FX.win.play();
+    }
+}
+</script>
+</body>
+</html>
